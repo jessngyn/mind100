@@ -1,73 +1,46 @@
 # Mind 100
 
-A multiplayer browser-based cooperative card game inspired by *The Mind*.
-
-Work together to arrange randomly assigned numbers in ascending order, without speaking, signaling, or communicating.
+A cooperative number-ordering game inspired by *The Mind*. Work together to play numbers from **1 to 100 in ascending order**.
 
 ## How to Play
 
-### 1. Create or Join a Room
-- One player creates a room.
-- Share the 6-digit room code with everyone.
-- Other players open the game website and enter the room code.
-- The host starts the game once everyone has joined.
+1. One player creates a room and shares the 6-digit room code.
+2. Everyone joins from their own device.
+3. Each player receives hidden number(s).
+4. Play your numbers in ascending order, without communicating or signaling.
+5. Win by playing every number in the correct order!
 
-### 2. Receive Your Numbers
+**Number distribution:**
+- **2 players:** 50 numbers each.
+- **3–100 players:** 1 number each.
 
-The number distribution depends on the number of players:
+An out-of-order play displays a warning but does not automatically end the game.
 
-| Number of Players | Numbers Per Player | Total Numbers |
-|---|---:|---:|
-| 2 | 50 | 100 |
-| 3–100 | 1 | Equal to player count |
+## Game Modes
 
-- Numbers are randomly assigned from 1–100.
-- Each player can only see their own number(s).
-- Players must keep their numbers secret.
+Choose a variation to change how you interpret or figure out your numbers.
 
-### 3. Play Silently
-- Players decide when they think their number belongs in the sequence.
-- Tap a number to play it.
-- Played numbers appear in the shared game area.
-- Continue until everyone has played all their numbers.
+### Classic
+Play your numbers in ascending order using intuition. No communication or clues.
 
-**No communication is allowed:**
-- No talking.
-- No texting.
-- No gestures or hand signals.
-- No showing your cards.
-- No giving hints.
+### Percentage Progress
+Agree on a shared process or scenario (for example, having dinner). Treat your number as the percentage of progress through that process. A 50 might mean you're halfway through dinner.
 
-The challenge is to develop a shared sense of timing without communicating.
+### Number Facts
+Think of a fact associated with your number. For example, 12 could represent the months in a year. Use your facts to help determine the order.
 
-### 4. Win the Game
+### 3-Question Deduction
+You can see everyone else's numbers, but not your own. Ask up to **3 questions** to help figure out where your number belongs.
 
-The group wins when all numbers have been played in ascending order.
+- Questions must be about your own number.
+- Don't ask about or compare against anyone else's number.
+- Avoid questions that reveal your exact number or narrow it down to just a few possibilities.
 
-For example:
+## About
 
-`12 → 25 → 38 → 51 → 67 → 89`
+- Free browser-based multiplayer game.
+- Hosted on GitHub Pages.
+- Uses PeerJS for peer-to-peer connections.
+- Rooms are temporary; the host must keep their browser tab open.
 
-If a player plays a number before a smaller number that has not yet been played, the sequence is incorrect.
-
-## Game Rules at a Glance
-
-- Minimum players: 2
-- Maximum players: 100
-- Number range: 1–100
-- Communication: Not allowed
-- Game mode: Cooperative
-- Winning condition: All numbers played in ascending order
-
-## Technical Details
-
-- Browser-based; no app installation required.
-- Players connect using a shared room code.
-- Hosted using GitHub Pages.
-- PeerJS handles peer-to-peer multiplayer connections.
-- The room creator must keep their browser open throughout the game.
-- Rooms are temporary and are not saved.
-
-## Disclaimer
-
-Mind 100 is an independent fan-made game inspired by the cooperative gameplay concept of *The Mind*. It is not affiliated with or endorsed by the original game's publisher.
+*Mind 100 is a fan-made game and is not affiliated with the creators or publisher of The Mind.*
