@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mind 100 — Silent Number Game</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20242b;background:#f4f5f7}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}.wrap{max-width:900px;margin:auto;padding:22px 16px 50px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.brand{font-size:22px;font-weight:850;letter-spacing:-.7px}.brand span{color:#6b62d9}
+.pill{font-size:12px;background:#e8e7ff;color:#5148bd;padding:6px 10px;border-radius:99px;font-weight:700}
+.panel{background:white;border:1px solid #e4e6eb;border-radius:18px;padding:20px;box-shadow:0 5px 22px #1820330a;margin:14px 0}
+h1{font-size:clamp(27px,5vw,40px);letter-spacing:-1.2px;margin:4px 0 8px}h2{font-size:19px;margin:0 0 12px}
+.sub{color:#626977;line-height:1.5;margin:0 0 18px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+input{width:100%;border:1px solid #d8dbe2;border-radius:11px;padding:13px;font-size:16px;background:#fff}
+button{border:0;border-radius:11px;padding:12px 16px;font-size:15px;font-weight:750;cursor:pointer;background:#6259d5;color:white}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eeeef5;color:#303443}.danger{background:#fff0ef;color:#a53c34}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.code{font-size:28px;font-weight:850;letter-spacing:5px;color:#5148bd}
+.players{display:flex;flex-wrap:wrap;gap:8px}.player{background:#f0f1f5;border-radius:99px;padding:7px 11px;font-size:13px}
+.status{font-size:13px;color:#687080}.status.good{color:#16804c}.status.bad{color:#b53d36}
+.hidden{display:none!important}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.progress{height:9px;background:#eceef2;border-radius:99px;overflow:hidden;margin:12px 0}.progress>div{height:100%;width:0;background:#6b62d9;transition:width .2s}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:9px;margin-top:15px}
+.card{background:#fff;border:1.5px solid #dfe2e8;color:#252a34;border-radius:13px;min-height:82px;font-size:24px;font-weight:850;box-shadow:0 3px 0 #e7e8ed}
+.card:active{transform:translateY(2px);box-shadow:none}.card.played{background:#f1f1f5;color:#a5a8b0;text-decoration:line-through}
+.played-list{display:flex;flex-wrap:wrap;gap:6px;min-height:40px}.number{background:#e9e8ff;color:#5148bd;border-radius:8px;padding:7px 9px;font-weight:800;font-variant-numeric:tabular-nums}
+.note{background:#f8f8fb;border-radius:12px;padding:12px;color:#646b79;font-size:13px;line-height:1.5}
+footer{color:#8a909b;font-size:12px;text-align:center;margin-top:25px}
+@media(max-width:560px){.wrap{padding:16px 12px 35px}.panel{padding:16px}.grid2{grid-template-columns:1fr}.card{min-height:72px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand">mind<span>100</span></div><div class="pill">SILENT CO-OP</div></header>
+<section id="home">
+  <div class="panel">
+    <h1>One hundred numbers.<br>Zero words.</h1>
+    <p class="sub">A cooperative silent-ordering game. Everyone gets secret numbers and plays them into one shared sequence from 1 to 100.</p>
+    <label for="name">Your player name</label><input id="name" maxlength="18" placeholder="e.g. Alex">
+    <div class="grid2" style="margin-top:14px">
+      <button id="create">Create a room</button>
+      <div><input id="roomInput" maxlength="6" inputmode="numeric" placeholder="6-digit room code"><button id="join" class="secondary" style="width:100%;margin-top:8px">Join a room</button></div>
+    </div>
+    <p id="homeStatus" class="status" aria-live="polite" style="margin-top:14px">Create a room and share its code, or enter a code to join.</p>
+  </div>
+  <div class="note">How to play: no talking, clues, gestures, or signaling. Tap a number when you think it belongs next. The group wins by playing all 100 numbers in ascending order.</div>
+</section>
+
+<section id="lobby" class="hidden">
+  <div class="panel">
+    <div class="topline"><div><div class="status">ROOM CODE — SHARE THIS</div><div id="roomCode" class="code">------</div></div><button id="copy" class="secondary">Copy code</button></div>
+    <p id="lobbyStatus" class="status" style="margin:14px 0">Waiting for players…</p>
+    <h2>Players <span id="playerCount" class="status"></span></h2>
+    <div id="players" class="players"></div>
+    <div class="actions"><button id="start">Deal cards & start</button><button id="leave" class="secondary">Leave room</button></div>
+    <p class="note" style="margin-top:14px">The host should keep this browser tab open for the whole game. This room is temporary and is not saved.</p>
+  </div>
+</section>
+
+<section id="game" class="hidden">
+  <div class="panel">
+    <div class="topline"><div><div class="status">SHARED PROGRESS</div><h2><span id="playedCount">0</span> / 100 played</h2></div><div id="gameRoom" class="pill"></div></div>
+    <div class="progress"><div id="progressFill"></div></div>
+    <div class="topline"><h2 style="margin:8px 0">Played sequence</h2><span id="sequenceState" class="status">Keep it ascending</span></div>
+    <div id="played" class="played-list"></div>
+  </div>
+  <div class="panel">
+    <div class="topline"><h2>Your cards</h2><span id="handCount" class="status"></span></div>
+    <p class="sub" style="margin-bottom:4px">Tap a card when you think it should be played. Your cards are private; the played sequence is shared.</p>
+    <div id="hand" class="cards"></div>
+  </div>
+  <div class="actions"><button id="exitGame" class="secondary">Leave game</button></div>
+</section>
+<footer>Mind 100 is an independent fan-made game, not affiliated with The Mind.</footer>
+</div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+let peer=null, host=false, room='', myId='', myName='', connections=new Map(), players=[], hand=[], played=[], started=false, hostPeerId='';
+const setStatus=(id,msg,cls='')=>{$(id).textContent=msg;$(id).className='status '+cls};
+function show(section){['home','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==section));}
+function cleanName(){return ($('name').value.trim()||'Player').slice(0,18)}
+function send(conn,msg){try{if(conn&&conn.open)conn.send(msg)}catch(e){}}
+function broadcast(msg){connections.forEach(c=>send(c,msg))}
+function updatePlayers(){
+ $('playerCount').textContent='('+players.length+'/100)';
+ $('players').innerHTML='';
+ players.forEach(p=>{const s=document.createElement('span');s.className='player';s.textContent=p.name+(p.id===myId?' (you)':'');$('players').appendChild(s)});
+ $('start').disabled=!host||players.length===0||started;
+}
+function updateGame(){
+ $('playedCount').textContent=played.length;$('progressFill').style.width=played.length+'%';
+ $('handCount').textContent=hand.length+' remaining';
+ $('played').innerHTML='';
+ played.forEach(n=>{const s=document.createElement('span');s.className='number';s.textContent=n;$('played').appendChild(s)});
+ $('hand').innerHTML='';
+ hand.slice().sort((a,b)=>a-b).forEach(n=>{const b=document.createElement('button');b.className='card';b.textContent=n;b.setAttribute('aria-label','Play '+n);b.onclick=()=>playCard(n);$('hand').appendChild(b)});
+ if(played.length===100){
+   const sorted=played.every((n,i)=>i===0||played[i-1]<n);
+   $('sequenceState').textContent=sorted?'Perfect sequence — you won!':'All cards played — sequence has mistakes.';
+   $('sequenceState').className='status '+(sorted?'good':'bad');
+ } else {
+   const sorted=played.every((n,i)=>i===0||played[i-1]<n);
+   $('sequenceState').textContent=sorted?'Sequence is still ascending':'Oops — the sequence is out of order!';
+   $('sequenceState').className='status '+(sorted?'good':'bad');
+ }
+}
+function playCard(n){
+ if(!started||!hand.includes(n))return;
+ if(host){hostPlay(myId,n)}else{send(connections.get(hostPeerId),{type:'PLAY',n})}
+}
+function hostPlay(id,n){
+ const h=hands[id];if(!h||!h.includes(n)||played.includes(n))return;
+ h.splice(h.indexOf(n),1);
+ if(id===myId)hand=h;
+ played.push(n);
+ broadcast({type:'STATE',played,handCount:undefined,remaining:id===myId?hand.length:undefined,playedBy:id});
+ updateGame();
+ if(played.length===100)broadcast({type:'FINISH',played});
+}
+let hands={};
+function receive(msg,from){
+ if(!msg||typeof msg!=='object')return;
+ if(host){
+  if(msg.type==='HELLO'){
+   if(started){send(from,{type:'ERROR',message:'This game has already started.'});return}
+   const id=from.peer;const existing=players.find(p=>p.id===id);
+   if(!existing){if(players.length>=100){send(from,{type:'ERROR',message:'This room already has 100 players.'});return}players.push({id,name:String(msg.name||'Player').slice(0,18)});connections.set(id,from);updatePlayers();broadcast({type:'ROSTER',players})}
+   send(from,{type:'WELCOME',room,players});
+  } else if(msg.type==='PLAY'){hostPlay(from.peer,Number(msg.n))}
+ } else {
+  if(msg.type==='WELCOME'){players=msg.players||[];updatePlayers();setStatus('lobbyStatus','Connected. Waiting for the host to deal cards.','good')}
+  if(msg.type==='ROSTER'){players=msg.players||[];updatePlayers()}
+  if(msg.type==='DEAL'){hand=msg.hand||[];played=[];started=true;show('game');$('gameRoom').textContent='ROOM '+room;updateGame()}
+  if(msg.type==='STATE'){played=msg.played||[];if(msg.playedBy===myId&&typeof msg.remaining==='number'){hand=hand.filter(n=>!played.includes(n))}updateGame()}
+  if(msg.type==='FINISH'){played=msg.played||[];updateGame()}
+  if(msg.type==='ERROR')setStatus('homeStatus',msg.message,'bad');
+ }
+}
+function attach(conn){
+ conn.on('data',msg=>receive(msg,conn));
+ conn.on('open',()=>{if(!host)send(conn,{type:'HELLO',name:myName})});
+ conn.on('close',()=>{if(host){connections.delete(conn.peer);players=players.filter(p=>p.id!==conn.peer);updatePlayers();broadcast({type:'ROSTER',players})}else setStatus('lobbyStatus','Connection to host lost.','bad')});
+}
+function makePeer(id){
+ return new Promise((resolve,reject)=>{
+  peer=new Peer(id);
+  peer.on('open',pid=>{myId=pid;resolve(pid)});
+  peer.on('error',e=>reject(e));
+  peer.on('connection',conn=>{attach(conn)});
+  peer.on('disconnected',()=>setStatus(host?'lobbyStatus':'homeStatus','Internet connection interrupted.','bad'));
+ });
+}
+function randomCode(){return String(Math.floor(100000+Math.random()*900000))}
+async function createRoom(){
+ myName=cleanName();setStatus('homeStatus','Creating room…');
+ for(let i=0;i<5;i++){
+  room=randomCode();
+  try{await makePeer('mind100-'+room);host=true;hostPeerId=peer.id;players=[{id:myId,name:myName}];show('lobby');$('roomCode').textContent=room;setStatus('lobbyStatus','Room ready. Share the code with everyone.','good');updatePlayers();return}
+  catch(e){try{peer&&peer.destroy()}catch(_){}peer=null}
+ }
+ setStatus('homeStatus','Could not create a room. Please try again.','bad');
+}
+async function joinRoom(){
+ myName=cleanName();room=$('roomInput').value.replace(/\D/g,'').slice(0,6);
+ if(room.length!==6){setStatus('homeStatus','Enter the 6-digit room code.','bad');return}
+ setStatus('homeStatus','Connecting to room…');
+ try{
+  await makePeer();host=false;hostPeerId='mind100-'+room;
+  const conn=peer.connect(hostPeerId,{reliable:true});connections.set(hostPeerId,conn);attach(conn);
+  setTimeout(()=>{if(!conn.open)setStatus('homeStatus','Could not reach that room. Check the code and try again.','bad')},8000);
+  $('roomCode').textContent=room;show('lobby');setStatus('lobbyStatus','Connecting to host…');
+ }catch(e){setStatus('homeStatus','Could not connect. Try another room code.','bad')}
+}
+function startGame(){
+ if(!host||started||players.length<1)return;
+ const deck=Array.from({length:100},(_,i)=>i+1);
+ for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+ hands={};players.forEach(p=>hands[p.id]=[]);
+ deck.forEach((n,i)=>hands[players[i%players.length].id].push(n));
+ played=[];hand=hands[myId];started=true;
+ players.forEach(p=>{if(p.id!==myId){const c=connections.get(p.id);send(c,{type:'DEAL',hand:hands[p.id]})}});
+ show('game');$('gameRoom').textContent='ROOM '+room;updateGame();
+}
+function leave(){
+ try{peer&&peer.destroy()}catch(e){}
+ peer=null;host=false;room='';myId='';hostPeerId='';connections.clear();players=[];hand=[];played=[];hands={};started=false;show('home');setStatus('homeStatus','Create a room and share its code, or enter a code to join.');
+}
+$('create').onclick=createRoom;$('join').onclick=joinRoom;$('start').onclick=startGame;$('leave').onclick=leave;$('exitGame').onclick=leave;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(room);$('copy').textContent='Copied!';setTimeout(()=>$('copy').textContent='Copy code',1500)}catch(e){$('copy').textContent='Code: '+room}};
+})();
+</script>
+</body>
+</html>
