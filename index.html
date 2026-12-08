@@ -40,7 +40,7 @@ footer{color:#8a909b;font-size:12px;text-align:center;margin-top:25px}
 <section id="home">
   <div class="panel">
     <h1>One hundred numbers.<br>Zero words.</h1>
-    <p class="sub">A cooperative silent-ordering game. Everyone gets secret numbers and plays them into one shared sequence from 1 to 100.</p>
+    <p class="sub">A cooperative silent-ordering game. With 2 players, split all 100 numbers. With 3+ players, everyone gets one secret number and the group orders those numbers.</p>
     <label for="name">Your player name</label><input id="name" maxlength="18" placeholder="e.g. Alex">
     <div class="grid2" style="margin-top:14px">
       <button id="create">Create a room</button>
@@ -81,7 +81,7 @@ footer{color:#8a909b;font-size:12px;text-align:center;margin-top:25px}
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-let peer=null, host=false, room='', myId='', myName='', connections=new Map(), players=[], hand=[], played=[], started=false, hostPeerId='';
+let peer=null, host=false, room='', myId='', myName='', connections=new Map(), players=[], hand=[], played=[], started=false, hostPeerId='', targetCount=100;
 const setStatus=(id,msg,cls='')=>{$(id).textContent=msg;$(id).className='status '+cls};
 function show(section){['home','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==section));}
 function cleanName(){return ($('name').value.trim()||'Player').slice(0,18)}
@@ -94,13 +94,13 @@ function updatePlayers(){
  $('start').disabled=!host||players.length===0||started;
 }
 function updateGame(){
- $('playedCount').textContent=played.length;$('progressFill').style.width=played.length+'%';
+ $('playedCount').textContent=played.length+' / '+targetCount;$('progressFill').style.width=(played.length/targetCount*100)+'%';
  $('handCount').textContent=hand.length+' remaining';
  $('played').innerHTML='';
  played.forEach(n=>{const s=document.createElement('span');s.className='number';s.textContent=n;$('played').appendChild(s)});
  $('hand').innerHTML='';
  hand.slice().sort((a,b)=>a-b).forEach(n=>{const b=document.createElement('button');b.className='card';b.textContent=n;b.setAttribute('aria-label','Play '+n);b.onclick=()=>playCard(n);$('hand').appendChild(b)});
- if(played.length===100){
+ if(played.length===targetCount){
    const sorted=played.every((n,i)=>i===0||played[i-1]<n);
    $('sequenceState').textContent=sorted?'Perfect sequence — you won!':'All cards played — sequence has mistakes.';
    $('sequenceState').className='status '+(sorted?'good':'bad');
@@ -119,9 +119,9 @@ function hostPlay(id,n){
  h.splice(h.indexOf(n),1);
  if(id===myId)hand=h;
  played.push(n);
- broadcast({type:'STATE',played,handCount:undefined,remaining:id===myId?hand.length:undefined,playedBy:id});
+ broadcast({type:'STATE',played,targetCount,remaining:id===myId?hand.length:undefined,playedBy:id});
  updateGame();
- if(played.length===100)broadcast({type:'FINISH',played});
+ if(played.length===targetCount)broadcast({type:'FINISH',played,targetCount});
 }
 let hands={};
 function receive(msg,from){
@@ -136,9 +136,9 @@ function receive(msg,from){
  } else {
   if(msg.type==='WELCOME'){players=msg.players||[];updatePlayers();setStatus('lobbyStatus','Connected. Waiting for the host to deal cards.','good')}
   if(msg.type==='ROSTER'){players=msg.players||[];updatePlayers()}
-  if(msg.type==='DEAL'){hand=msg.hand||[];played=[];started=true;show('game');$('gameRoom').textContent='ROOM '+room;updateGame()}
-  if(msg.type==='STATE'){played=msg.played||[];if(msg.playedBy===myId&&typeof msg.remaining==='number'){hand=hand.filter(n=>!played.includes(n))}updateGame()}
-  if(msg.type==='FINISH'){played=msg.played||[];updateGame()}
+  if(msg.type==='DEAL'){hand=msg.hand||[];played=[];targetCount=msg.targetCount||100;started=true;show('game');$('gameRoom').textContent='ROOM '+room;updateGame()}
+  if(msg.type==='STATE'){played=msg.played||[];targetCount=msg.targetCount||targetCount;if(msg.playedBy===myId){hand=hand.filter(n=>!played.includes(n))}updateGame()}
+  if(msg.type==='FINISH'){played=msg.played||[];targetCount=msg.targetCount||targetCount;updateGame()}
   if(msg.type==='ERROR')setStatus('homeStatus',msg.message,'bad');
  }
 }
@@ -181,10 +181,16 @@ function startGame(){
  if(!host||started||players.length<1)return;
  const deck=Array.from({length:100},(_,i)=>i+1);
  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+ // Two players: split all 100 numbers. Three or more: one unique number per player.
+ targetCount=players.length>2?players.length:100;
  hands={};players.forEach(p=>hands[p.id]=[]);
- deck.forEach((n,i)=>hands[players[i%players.length].id].push(n));
+ if(players.length>2){
+   players.forEach((p,i)=>hands[p.id].push(deck[i]));
+ } else {
+   deck.forEach((n,i)=>hands[players[i%players.length].id].push(n));
+ }
  played=[];hand=hands[myId];started=true;
- players.forEach(p=>{if(p.id!==myId){const c=connections.get(p.id);send(c,{type:'DEAL',hand:hands[p.id]})}});
+ players.forEach(p=>{if(p.id!==myId){const c=connections.get(p.id);send(c,{type:'DEAL',hand:hands[p.id],targetCount})}});
  show('game');$('gameRoom').textContent='ROOM '+room;updateGame();
 }
 function leave(){
